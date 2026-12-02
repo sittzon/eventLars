@@ -1,95 +1,115 @@
 <script lang="ts">
-    import { onMount } from "svelte";
+    let eventTitle = $state("");
+    let eventDescription = $state("");
+    let eventDates: string[] = $state([""]);
+    let sending = $state(false);
+    let errorText = $state("");
 
-    let eventTitle: string = "";
-    let eventDescription: string = "";
-    let eventDates: string[] = ["",];
-
-    onMount(async () =>
-    {
-    });
-
-    const createEvent = async () =>
-    {
-        const postEvent = {
-            title: eventTitle,
-            intro: eventDescription,
-            dates: eventDates
-        };
-
-        const request = fetch("/api/event/create", {
-            method: "POST",
-            headers: {
-                "content-type": "application/json"
-            },
-            body: JSON.stringify(postEvent)
-        });
-        await request.then((response) => {
-            return response.json();
-        }).then((data) => {
-            if (data && data.guid)
-            {
-                // Redirect to event page
+    async function createEvent(e: SubmitEvent) {
+        e.preventDefault();
+        sending = true;
+        errorText = "";
+        try {
+            const response = await fetch("/api/event/create", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ title: eventTitle, intro: eventDescription, dates: eventDates })
+            });
+            const data = await response.json();
+            if (data && data.guid) {
                 window.location.href = "/" + data.guid;
+                return;
             }
-        });
-
-        return;
-    };
-
+            errorText = "Kunde inte skapa eventet, försök igen.";
+        } catch {
+            errorText = "Kunde inte skapa eventet, försök igen.";
+        }
+        sending = false;
+    }
 </script>
 
-<div style="display:flex; flex-direction:column; align-items: center; text-align: center">
-    <h1 style="margin-top: 8rem">
-        Skapa event
-    </h1>
-    <form on:submit|preventDefault={createEvent}>
-        <div class="container">
-            <div class="form-group">
-                <p>Titel:</p>
-                <input type="text" placeholder="Titel" bind:value={eventTitle} required/>
-            </div>
-            <div class="form-group">
-                <p>Beskrivning:</p>
-                <textarea placeholder="Beskrivning" bind:value={eventDescription} required></textarea>
-            </div>
-            {#each eventDates as date, index}
-            <div class="form-group">
-                <p>Datum: </p>
-                <input id={String(index)} type="date" bind:value={date} required />
-                {#if eventDates.length > 1}
-                    <input type="button" on:click={() => eventDates = eventDates.filter((_, i) => i !== index)} value="🗑️"/>
-                {/if}
-            </div>
+<section class="hero rise">
+    <span class="eyebrow">Nytt event</span>
+    <h1>Skapa event</h1>
+    <p>Välj några datum så får alla rösta på vad som passar.</p>
+</section>
+
+<form onsubmit={createEvent} class="card form rise" style="--i:1">
+    <label class="field">
+        <span>Titel</span>
+        <input class="input" type="text" placeholder="T.ex. Lars fyller år" bind:value={eventTitle} required />
+    </label>
+
+    <label class="field">
+        <span>Beskrivning</span>
+        <textarea class="input" placeholder="Vad, var och varför?" bind:value={eventDescription} required></textarea>
+    </label>
+
+    <div class="field">
+        <span>Datum</span>
+        <ul class="dates">
+            {#each eventDates as _, index}
+                <li class="date-item">
+                    <input class="input" type="date" aria-label="Datum {index + 1}" bind:value={eventDates[index]} required />
+                    {#if eventDates.length > 1}
+                        <button
+                            type="button"
+                            class="remove"
+                            aria-label="Ta bort datum"
+                            onclick={() => (eventDates = eventDates.filter((_, i) => i !== index))}>✕</button>
+                    {/if}
+                </li>
             {/each}
-            <div>
-                <input type="button" on:click={() => eventDates = [...eventDates, ""]} value="Lägg till datum"/>
-            </div>
-        </div>
-        <input type="submit" value="Skapa Event"/>
-    </form>
-</div>
+        </ul>
+        <button type="button" class="btn btn-ghost btn-block add" onclick={() => (eventDates = [...eventDates, ""])}>
+            + Lägg till datum
+        </button>
+    </div>
+
+    <button class="btn btn-primary btn-block" type="submit" disabled={sending}>
+        {sending ? "Skapar…" : "Skapa event"}
+    </button>
+    {#if errorText}<p class="error" role="alert">{errorText}</p>{/if}
+</form>
 
 <style>
-    .container {
-        padding: 1rem 0 1rem;
-        margin: 1rem 0 1rem;
-        max-width: 600px;
-        width: 100vw;
-    }
-    .form-group {
+    .form {
         display: grid;
-        grid-template-columns: 1fr 2fr .3fr;
+        gap: 1.1rem;
+        padding: 1.25rem;
     }
-    .form-group p {
-        margin: 0 1rem 0 0;
-        text-align: right;
+    .dates {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 0.5rem;
     }
-    .form-group:first-of-type input {
-        width: 100%;
+    .date-item {
+        display: flex;
+        gap: 0.5rem;
+        animation: rise 0.22s var(--ease-out) both;
     }
-    .form-group textarea {
-        height: 100px;
-        width: 100%;
+    .remove {
+        flex: 0 0 48px;
+        height: 48px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        cursor: pointer;
+        transition: color 0.15s, border-color 0.15s, transform 0.12s var(--ease-out);
+    }
+    .remove:hover {
+        color: var(--no);
+        border-color: var(--no);
+    }
+    .remove:active {
+        transform: scale(0.94);
+    }
+    .add {
+        margin-top: 0.5rem;
+        border-style: dashed;
     }
 </style>
