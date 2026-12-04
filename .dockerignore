@@ -1,0 +1,16 @@
+.git
+.gitignore
+.claude
+CLAUDE.md
+.env
+.env.*
+.npmrc
+**/.DS_Store
+node_modules
+build
+.svelte-kit
+events
+old events
+docker-compose.yml
+Dockerfile
+.dockerignore

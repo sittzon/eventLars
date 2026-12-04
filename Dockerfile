@@ -7,7 +7,7 @@ RUN npm install
 COPY src/ ./src
 COPY static/ ./static
 COPY svelte.config.js tsconfig.json vite.config.ts ./
-RUN npm run build
+RUN npm run build && find build -name '*.map' -delete
 
 # --- Runtime stage ---
 FROM node:22-slim AS runner
